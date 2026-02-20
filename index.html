@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>محمد غالي - مكتبة الأنمي الاحترافية</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <style>
+        :root {
+            --primary: crimson;
+            --bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* شاشة الدخول المعدلة */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #111 0%, #000 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 10000;
+            transition: 0.5s;
+        }
+
+        .login-box {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(220, 20, 60, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #222;
+            color: #fff;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* الهيدر */
+        header {
+            background: #1c1c1c;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        header h1 span { color: var(--primary); }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 15px auto 0;
+        }
+
+        /* الشبكة والبطاقات */
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 25px rgba(220, 20, 60, 0.4);
+        }
+
+        .card img {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .card h3 {
+            font-size: 0.9rem;
+            margin: 10px 0 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* تفاصيل الأنمي */
+        .details {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(8px);
+            padding: 20px;
+        }
+
+        .details-content {
+            background: #1c1c1c;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 95%;
+            text-align: center;
+            border: 1px solid var(--primary);
+        }
+
+        .details img { width: 180px; border-radius: 10px; margin-bottom: 15px; }
+
+        #loginMsg { font-size: 0.8rem; margin-top: 10px; color: #aaa; }
+    </style>
+</head>
+
+<body>
+
+<div id="loginScreen">
+    <div class="login-box">
+        <h2>🔥 مكتبة محمد غالي 🔥</h2>
+        <p>يرجى إدخال البيانات أو كلمة السر للدخول</p>
+        <input type="text" id="username" placeholder="اسمك">
+        <input type="email" id="email" placeholder="بريدك الإلكتروني">
+        <input type="password" id="adminPass" placeholder="كلمة السر (للمسؤول فقط)">
+        <button onclick="checkAccess()">دخول / طلب صلاحية</button>
+        <p id="loginMsg"></p>
+    </div>
+</div>
+
+<div id="app" style="display:none;">
+    <header>
+        <h1>🔥 <span>محمد غالي</span> مكتبة الأنمي 🔥</h1>
+        <div class="search-container">
+            <input type="text" id="search" placeholder="ابحث عن أنمي (مثلاً: Naruto)...">
+            <button onclick="resetAndLoad()" style="width: 80px;">بحث</button>
+        </div>
+    </header>
+
+    <div class="container" id="animeList"></div>
+    <div id="loadingText" style="text-align:center; padding: 20px; display:none;">جاري التحميل...</div>
+</div>
+
+<div class="details" id="details" onclick="closeDetails(event)">
+    <div class="details-content" onclick="event.stopPropagation()">
+        <h2 id="detailsTitle"></h2>
+        <img id="detailsImage">
+        <div style="text-align: right; margin: 15px 0;">
+            <p id="detailsScore"></p>
+            <p id="detailsType"></p>
+            <p id="detailsEpisodes"></p>
+            <p id="detailsYear"></p>
+        </div>
+        <button onclick="closeDetails()">إغلاق</button>
+    </div>
+</div>
+
+<script>
+    emailjs.init("PUBLIC_KEY"); // ضع مفتاحك هنا
+
+    const SECRET_PASSWORD = "MOHAMMED892";
+    let page = 1;
+    let loading = false;
+    let currentSearch = "";
+
+    // التحقق من الدخول
+    function checkAccess() {
+        const pass = document.getElementById('adminPass').value;
+        const name = document.getElementById('username').value;
+        const email = document.getElementById('email').value;
+
+        if (pass === SECRET_PASSWORD) {
+            enterApp();
+        } else if (name && email) {
+            sendRequest(name, email);
+        } else {
+            alert("يرجى إدخال كلمة السر، أو ملء بياناتك لطلب الدخول.");
+        }
+    }
+
+    function sendRequest(name, email) {
+        emailjs.send("service_anime", "template_anime", {
+            to_email: "ghalimohammed892@gmail.com",
+            user_name: name,
+            user_email: email,
+            message: "طلب دخول جديد للموقع"
+        }).then(() => {
+            document.getElementById('loginMsg').innerHTML = "✅ تم إرسال طلبك بنجاح! انتظر الموافقة.";
+        });
+    }
+
+    function enterApp() {
+        document.getElementById('loginScreen').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            resetAndLoad();
+        }, 500);
+    }
+
+    // إدارة البحث والتحميل
+    function resetAndLoad() {
+        document.getElementById('animeList').innerHTML = '';
+        page = 1;
+        currentSearch = document.getElementById('search').value;
+        loadAnime();
+    }
+
+    // البحث عند الضغط على Enter
+    document.getElementById('search').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') resetAndLoad();
+    });
+
+    async function loadAnime() {
+        if (loading) return;
+        loading = true;
+        document.getElementById('loadingText').style.display = 'block';
+
+        let url = `https://api.jikan.moe/v4/anime?page=${page}&limit=24&order_by=popularity`;
+        if (currentSearch) url += `&q=${encodeURIComponent(currentSearch)}`;
+
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            data.data.forEach(anime => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const imgUrl = anime.images.jpg.large_image_url || 'https://via.placeholder.com/225x320?text=No+Image';
+                
+                card.innerHTML = `
+                    <img src="${imgUrl}" loading="lazy" alt="${anime.title}">
+                    <h3>${anime.title_english || anime.title}</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#ffc107">⭐ ${anime.score || 'N/A'}</span>
+                        <span style="font-size:12px; color:#888">${anime.type || 'TV'}</span>
+                    </div>
+                `;
+                card.onclick = () => showDetails(anime);
+                document.getElementById('animeList').appendChild(card);
+            });
+
+            page++;
+        } catch (error) {
+            console.error("خطأ في جلب البيانات", error);
+        } finally {
+            loading = false;
+            document.getElementById('loadingText').style.display = 'none';
+        }
+    }
+
+    function showDetails(anime) {
+        document.getElementById('details').style.display = 'flex';
+        document.getElementById('detailsTitle').innerText = anime.title;
+        document.getElementById('detailsImage').src = anime.images.jpg.large_image_url;
+        document.getElementById('detailsScore').innerText = '⭐ التقييم: ' + (anime.score || 'غير متوفر');
+        document.getElementById('detailsType').innerText = '📌 النوع: ' + (anime.type || 'غير معروف');
+        document.getElementById('detailsEpisodes').innerText = '📺 الحلقات: ' + (anime.episodes || 'غير معروف');
+        document.getElementById('detailsYear').innerText = '📅 السنة: ' + (anime.year || 'غير متوفر');
+    }
+
+    function closeDetails() {
+        document.getElementById('details').style.display = 'none';
+    }
+
+    // تحميل تلقائي عند الوصول لأسفل الصفحة (Infinite Scroll)
+    window.onscroll = () => {
+        if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 800) {
+            loadAnime();
+        }
+    };
+</script>
+
+</body>
+</html>
